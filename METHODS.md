@@ -1,5 +1,7 @@
 # Reconstructing quantile advantage conditioning
 
+[Follow-up experiments](ALTERNATIVES.md) test the sampler, critic and alternative condition encodings, including a Monte Carlo check independent of the learned critic.
+
 This is a falsifiable implementation of the public interface. PI’s [technical report, §3.4](https://www.pi.website/download/pi1.pdf#page=6) specifies joint reference-policy V and Q learning, a distributional TD loss, continuous advantage conditioning and the intended endpoints. [Oberai](https://x.com/aditya_oberai/status/2133371731809280254) identifies history and time to completion. The equations below are **our choices**. See the [evidence ledger](SOURCES.md) for alternatives and open questions.
 
 ## 1. What does a request for q mean?

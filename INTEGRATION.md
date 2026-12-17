@@ -92,3 +92,31 @@ needs a nonzero discount and the true final observation.
 At inference, supply the chosen quantile directly to the policy. No logged
 action, next state or critic pass is needed. Save `expert.state_dict()`,
 the config and head count to resume training. The state includes the EMA.
+
+## Goal windows and alternative codes
+
+A [displayed time trace](https://x.com/aditya_oberai/status/2133371727514304953)
+changes when the goal changes. For a sensitivity test with real annotations,
+[time_targets](quac/windows.py) constructs one undiscounted time cost per
+(history, active goal, planned chunk). A chunk can end a short goal while its
+parent goal keeps bootstrapping. Supply the corresponding instruction or
+image to both current and next prefixes. Keep the parent goal fixed when
+constructing its next prefix. The endpoint, success flag and remaining time
+are supervision only. Do not put those labels in the prefix. Divide by a
+fixed scale in the same units as the timestamps. Match the critic support to
+the longest possible return including any failure surcharge. This rule is
+optional and the benchmark did not use the author plots as training data.
+
+If the goal ends inside a chunk, keep the original planned action input to Q.
+For a policy trained on executed commands, mask supervision beyond the active
+goal and normalize by the number of valid commands. A cutoff caused by an
+interrupted recording is not a verified failure. Exclude it or bootstrap at
+the last genuine observation when continuation is justified.
+
+For the [alternative formulations](ALTERNATIVES.md), preserve the condition
+encoding as well as the loss weight. In signed mode, a negative training
+code means a rejected action at the absolute threshold. In marked mode,
+zero is reserved solely for unconditional training. See
+[Agent.condition](quac/core.py) for the exact three input features.
+All external inference requests remain nonnegative. Batch calibration
+depends on which examples share a training minibatch.

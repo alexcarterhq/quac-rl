@@ -6,6 +6,12 @@
 
 This is an **independent PyTorch reconstruction** of the method [Kevin Black called QuAC](https://x.com/kvablack/status/2133374822013092350) in [Physical Intelligence’s π1](https://www.pi.website/download/pi1.pdf#page=6). PI disclosed the inputs, intended endpoints and joint value learning. It has not publicly specified the exact rank estimator, label sampler or TD targets in the materials we could verify. This repository implements explicit hypotheses and controls. All measurements below come from small, state-based simulations. No PI weights, robot demonstrations or physical hardware were used.
 
+## Follow-up · Testing the alternatives
+
+**The original policy’s arm throughput and independently measured action rank both fell between q = 0.6 and 0.9.** Four alternative formulations improved both measures at every step of the 0, 0.3, 0.6, 0.9 sweep on all five arm seeds. They give different answers about the underlying algorithm. The new study adds 140 checkpoints, simulated continuations, sampling controls and a separate analysis of the authors’ videos. The original results below remain reproducible.
+
+[Compare the learning rules](https://alexcarterhq.github.io/quac-rl/alternatives.html) · [Results and caveats](ALTERNATIVES.md) · [New evidence](FOLLOWUP_EVIDENCE.md) · [Follow-up artifacts](https://github.com/alexcarterhq/quac-rl/releases/tag/v0.2.0)
+
 ## The idea
 
 1. Estimate the reference policy’s V and Q with categorical heads during offline training. Both read the same state history as the policy. Only Q sees the action chunk.

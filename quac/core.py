@@ -30,17 +30,21 @@ class Config:
     mode: str = "quac"
     critic: str = "action"
     ties: str = "random"
+    ranking: str = "cdf"
 
     def __post_init__(self):
         if min(self.obs_dim, self.act_dim, self.chunk, self.width) < 1:
             raise ValueError("Positive dimensions required")
         if self.atoms < 2 or not self.low < self.high:
             raise ValueError("Provide at least two ordered support points")
-        if self.mode not in ("quac", "bc", "binary", "shuffle", "exact", "naive"):
+        if self.mode not in ("quac", "bc", "binary", "shuffle", "exact", "naive",
+                              "signed", "marked", "decile", "logtail", "reject", "power"):
             raise ValueError("Unknown conditioning mode")
         if self.ties not in ("random", "mid"):
             raise ValueError("Unknown tie rule")
-        if self.critic not in ("action", "returns"):
+        if self.ranking not in ("cdf", "win", "pit"):
+            raise ValueError("Unknown ranking rule")
+        if self.critic not in ("action", "returns", "shared", "optimistic"):
             raise ValueError("Unknown critic distribution")
         if not 0 < self.ema <= 1 or not 0 < self.unconditional < 1 or self.lr <= 0:
             raise ValueError("Invalid training settings")
@@ -80,23 +84,49 @@ def percentile(scores: Tensor, population: Tensor, support: Tensor, tie=0.5) -> 
 
 def target_distributions(rewards, discounts, next_v, current_q, support, kind):
     """Take EMA probabilities as inputs. discounts already include terminal masks."""
+    if kind == "optimistic":
+        # Sensitivity only. A high bootstrap is a different reference from
+        # the mean of the replay continuation. Not the actor request.
+        idx = (next_v.cumsum(-1) < .9).sum(-1).clamp_max(len(support) - 1)
+        y = rewards + discounts * support[idx]
+        return project(y, support), project(current_q @ support, support)
     if kind == "action":
         # Each logged action's projected one-step target trains the Q mean.
         # V fits the distribution of Q means under the replay action sampler.
         y = rewards + discounts * (next_v @ support)
         return project(y, support), project(current_q @ support, support)
-    if kind == "returns":
+    if kind in ("returns", "shared"):
         y = rewards[:, None] + discounts[:, None] * support
-        return project(y, support, next_v), current_q
+        target = project(y, support, next_v)
+        return target, target if kind == "shared" else current_q
     raise ValueError(kind)
+
+
+def action_rank(eq, ev, support, tie, rule):
+    """Alternative readings of a distributional critic, all detached in training."""
+    if rule == "win":
+        # Probability that a draw from Q beats an independent reference draw.
+        # This is not in general the percentile of the expected action value.
+        return (eq * (ev.cumsum(-1) - .5 * ev)).sum(-1).clamp(0, 1)
+    rank = percentile(eq @ support, ev, support, tie)
+    if rule == "cdf":
+        return rank
+    if rule == "pit":
+        # Marginal calibration across this minibatch, after the statewise CDF.
+        # Shared scores receive the midrank of their block.
+        ordered = rank.sort().values
+        lo = torch.searchsorted(ordered, rank)
+        hi = torch.searchsorted(ordered, rank, right=True)
+        return (lo + hi).to(rank) / (2 * len(rank))
+    raise ValueError(rule)
 
 
 def labels(rank: Tensor, mode: str, p_zero: float, draws: Tensor) -> tuple[Tensor, Tensor]:
     """Return condition and importance weight. draws has two U[0,1) columns.
 
-    Except in the intentional 'naive' ablation, sample q uniformly below rank
-    with correction for proposal density 1/rank. Factor 2 balances the two
-    streams for uniform ranks, without changing the within-q optimum.
+    The default samples uniformly below rank, correcting proposal density
+    with 2*rank. Other modes vary the proposal, weights or semantics.
+    Signed mode uses a negative training code only for rejected examples.
     """
     if mode == "bc":
         return torch.zeros_like(rank), torch.ones_like(rank)
@@ -104,12 +134,37 @@ def labels(rank: Tensor, mode: str, p_zero: float, draws: Tensor) -> tuple[Tenso
     if mode in ("quac", "shuffle", "naive"):
         q = rank * draws[:, 1]
         weight = torch.ones_like(rank) if mode == "naive" else 2 * rank
-    elif mode == "binary":
-        q = (rank > 0.5).to(rank.dtype)
+    elif mode in ("signed", "reject"):
+        # Sample the cutoff independently. The sign is an internal rejection
+        # flag, never a negative quantile requested by a user.
+        threshold = draws[:, 1]
+        accepted = rank >= threshold
+        if mode == "signed":
+            q = torch.where(accepted, threshold, -threshold)
+            weight = torch.ones_like(rank)
+        else:
+            q = threshold
+            weight = 2 * accepted.to(rank.dtype)
+    elif mode == "power":
+        # Smooth order-statistic alternative. A calibrated action of rank r
+        # wins a best-of-k sample with density k r^(k-1) relative to behavior.
+        q = .99 * draws[:, 1]
+        k = 1 / (1 - q)
+        weight = k * rank.pow(k - 1)
+    elif mode == "logtail":
+        # Proposal density 1/((1-q)*L), L=-log(1-r). For uniform reference
+        # ranks the weighted marginal is flat. Cap r only at the singularity.
+        weight = -torch.log1p(-rank.clamp_max(1 - torch.finfo(rank.dtype).eps))
+        q = -torch.expm1(-draws[:, 1] * weight)
+    elif mode in ("binary", "decile"):
+        q = (rank > (0.9 if mode == "decile" else 0.5)).to(rank.dtype)
         weight = torch.ones_like(rank)
         # A high label only trains on the upper half. Unconditional examples
         # must be a random subset of *all* actions, never just the lower half.
-        weight = torch.where(q > 0, 2 * weight, torch.zeros_like(weight))
+        weight = torch.where(q > 0, (10 if mode == "decile" else 2) * weight, torch.zeros_like(weight))
+    elif mode == "marked":
+        # Reserve the exact-zero code for BC, even with an atom at rank 0.
+        q, weight = rank.clamp_min(torch.finfo(rank.dtype).eps), torch.ones_like(rank)
     elif mode == "exact":
         q, weight = rank, torch.ones_like(rank)
     else:
@@ -148,9 +203,16 @@ class Agent(nn.Module):
         x = (obs - self.center) / self.scale
         return torch.cat((x, self.encoder(x)), -1)
 
-    @staticmethod
-    def condition(q):
-        return torch.stack((q, q.square(), torch.sin(torch.pi * q)), -1)
+    def condition(self, q):
+        # Positive requests keep exactly the baseline features. Replace only
+        # the third feature for a negative example or a marked BC request.
+        value = q.abs() if self.cfg.mode == "signed" else q
+        feature = torch.sin(torch.pi * value)
+        if self.cfg.mode == "signed":
+            feature = torch.where(q < 0, -1., feature)
+        if self.cfg.mode == "marked":
+            feature = torch.where(q == 0, -1., feature)
+        return torch.stack((value, value.square(), feature), -1)
 
     def velocity(self, z, cond, x, t):
         time = torch.cat((t, torch.sin(torch.pi * t), torch.cos(torch.pi * t)), -1)
@@ -233,7 +295,7 @@ def train(data, config: Config, *, seed=0, steps=3000, batch=256,
                                           next_v, eq, support, c.critic)
             ev = ema.v(ema.features(obs)).softmax(-1)
             tie = torch.rand(batch, device=device, generator=gen)
-            rank = percentile(eq @ support, ev, support, tie if c.ties == "random" else 0.5)
+            rank = action_rank(eq, ev, support, tie if c.ties == "random" else 0.5, c.ranking)
             # Draw all streams even in baseline runs for paired randomness.
             permutation = torch.randperm(batch, device=device, generator=gen)
             if c.mode == "shuffle":

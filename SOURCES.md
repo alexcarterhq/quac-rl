@@ -1,5 +1,7 @@
 # QuAC evidence ledger
 
+[Follow-up evidence](FOLLOWUP_EVIDENCE.md) adds five printed BC/RL comparisons, measurements at goal boundaries, and additional precedents for how labels might be assigned.
+
 **Evidence checked 17 December 2026.** The citations below identify public claims, related methods and choices made in this repository. This is independent research. Neither the implementation nor these runs came from Physical Intelligence (PI).
 
 ## What PI has actually disclosed

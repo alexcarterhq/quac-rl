@@ -8,7 +8,7 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-from .core import Config, labels, mlp, percentile, target_distributions
+from .core import Config, labels, mlp, action_rank, target_distributions
 
 
 class Prefix(NamedTuple):
@@ -130,7 +130,7 @@ class QuACExpert(nn.Module):
             support = self.support.float()
             # No reward, future observation, or next action is used for ranking.
             tie = torch.rand(b, generator=generator, device=device)
-            rank = percentile(eq @ support, ev, support, tie if c.ties == "random" else 0.5)
+            rank = action_rank(eq, ev, support, tie if c.ties == "random" else 0.5, c.ranking)
             order = torch.randperm(b, generator=generator, device=device)
             if c.mode == "shuffle":
                 rank = rank[order]

@@ -41,13 +41,16 @@ def main():
     p.add_argument("--directory", type=Path, default=Path("runs"))
     p.add_argument("--run", default="time-quac-0")
     p.add_argument("--q", type=float, default=.9)
-    p.add_argument("--all", action="store_true", help="Check all saved runs and all requests")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="Check original study")
+    group.add_argument("--followup", action="store_true", help="Check follow-up study")
     args = p.parse_args()
     torch.set_num_threads(1)
-    if args.all:
+    if args.all or args.followup:
         from .suite import jobs
+        from .alternatives import plan
         pairs = []
-        for j in jobs():
+        for j in (plan() if args.followup else jobs()):
             name = "{task}-{variant}-{seed}".format(**j)
             reference = json.loads((args.directory / (name + ".json")).read_text())
             pairs.extend((name, float(q)) for q in reference["results"])

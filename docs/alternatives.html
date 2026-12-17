@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Which assumptions about QuAC survive an independent action-ranking test? Compare 140 new offline learning runs with the original study.">
+<title>Testing QuAC alternatives · Independent study</title>
+<link rel="icon" href="duck.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="alternatives.css">
+<script defer src="followup.js"></script>
+<script defer src="alternatives.js"></script>
+</head>
+<body>
+<a class="skip" href="#comparison">Skip to comparison</a>
+<header><div class="shell mast">
+<a class="word" href="./"><img width="34" height="34" src="duck.svg" alt="">QuAC</a>
+<nav aria-label="Research"><a href="./">Arm replay</a><a href="#comparison">Compare</a><a href="#evidence">Evidence</a><a href="https://github.com/alexcarterhq/quac-rl/blob/main/ALTERNATIVES.md">Study ↗</a></nav>
+</div></header>
+<main class="shell">
+<div class="opening">
+<div class="kicker">Follow-up study / 140 new checkpoints</div>
+<h1>Does a higher request<br> select a <em>better action?</em></h1>
+<p class="lead">The original arm policy completed every trial at both 0.6 and 0.9. Its average action rank fell from 0.672 to 0.632. We tested other ways to assign the training signal.</p>
+</div>
+<section id="comparison">
+<div class="kicker">01 / Five paired seeds</div>
+<h2>Compare the learning rules</h2>
+<p>Each line uses one checkpoint per training seed across the full sweep. Switch metrics to see whether the same rule improves the actions, the task outcome, or both.</p>
+<div class="controls">
+<label>Measurement<select id="measure"><option value="rank">Arm · Action rank</option><option value="time">Arm · Hits per minute</option><option value="pendulum">Pendulum · Return</option></select></label>
+<label>First rule<select id="first"></select></label>
+<label>Second rule<select id="second"></select></label>
+</div>
+<p id="errors" hidden>Could not load the measured data. <a href="https://github.com/alexcarterhq/quac-rl/tree/main/results/followup">Open the results tables</a>.</p>
+<figure class="chart" aria-labelledby="heading">
+<div class="plothead"><h3 id="heading">Mean action rank</h3><span>Higher is better</span></div>
+<div class="key"><span id="key1"></span><span id="key2"></span></div>
+<svg id="sweep" role="img" aria-labelledby="charttitle chartdesc"></svg>
+<figcaption id="caption"></figcaption>
+</figure>
+<div id="readout" aria-live="polite"></div>
+<div class="split" id="notes"></div>
+<details><summary>View the numbers</summary><table><thead id="thead"></thead><tbody id="values"></tbody></table></details>
+<aside><strong>How we checked the rank</strong>
+<p>At each of 640 held-out arm states, the simulator tried the candidate and 64 alternatives. After the first chunk, the logged behavior policy took over for 64 simulated continuations per action. We ranked the mean returns, counting ties as half. The trained critic never graded the actions. The <a href="https://github.com/alexcarterhq/quac-rl/blob/main/results/followup/ranks.csv">seed records</a> include both tie bounds and the sensitivity to splitting those continuations in half.</p></aside>
+</section>
+<section id="evidence">
+<div class="kicker">02 / Reading the author plots</div>
+<h2>One recording, three goals</h2>
+<p class="lead">In <a href="https://x.com/aditya_oberai/status/2133371727514304953">Oberai’s table-clearing video</a>, the displayed estimate of time remaining changes with the instruction. The strips below compare the same twelve boundaries across three levels of detail.</p>
+<figure class="edges"><div id="edgegrid"></div>
+<figcaption>A blue square means the plotted time remaining increased at that boundary. A gray dash means it did not increase. Each column tracks one boundary that appears only in the most detailed strip.</figcaption></figure>
+<p>The fine view shows increases at 12 of 12 boundaries, compared with 1 of 12 at the preceding midpoints and 1 of 12 at the following midpoints. The plot supports goal-specific predictions. It cannot reveal the TD mask or the label generator.</p>
+<h3>Two different shirt-folding results</h3>
+<p>The authors’ <a href="https://x.com/aditya_oberai/status/2133371735357706497">quantile sweep</a> shows roughly 2.2× higher throughput. A <a href="https://x.com/aditya_oberai/status/2133371729728974961">separate five-task chart</a> reports 79.6 versus 130.7 shirt folds per hour, or 1.64×. That second chart gives no numerical request or baseline training protocol.</p>
+<div class="links"><a class="button" href="https://github.com/alexcarterhq/quac-rl/blob/main/FOLLOWUP_EVIDENCE.md">Inspect the evidence ↗</a><a href="https://github.com/alexcarterhq/quac-rl/releases/tag/v0.2.0">New checkpoints ↗</a><a href="https://github.com/alexcarterhq/quac-rl/tree/main/results/followup">All measurements ↗</a></div>
+</section>
+</main><footer class="shell">Independent simulation study · 17 December 2026 · <a href="./">Original experiment</a></footer>
+</body></html>

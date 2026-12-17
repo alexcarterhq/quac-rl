@@ -1,0 +1,25 @@
+task,tick,center_y,center_x
+Shirt Folding,180,242.5,164.0
+Shirt Folding,150,336.0,164.0
+Shirt Folding,120,429.0,164.0
+Shirt Folding,90,522.5,177.0
+Shirt Folding,60,615.5,177.0
+Pack Controller,100,242.5,750.0
+Pack Controller,75,347.5,762.5
+Pack Controller,50,452.5,763.5
+Pack Controller,25,557.5,762.0
+Office Drawer,60,242.5,1348.0
+Office Drawer,50,336.0,1348.5
+Office Drawer,40,429.0,1347.5
+Office Drawer,30,522.5,1347.5
+Office Drawer,20,615.5,1347.5
+Object Manip,60,242.5,1934.0
+Object Manip,50,336.0,1934.5
+Object Manip,40,429.0,1933.0
+Object Manip,30,522.5,1933.5
+Object Manip,20,615.5,1933.0
+Mobile Sink,55,243.0,2520.0
+Mobile Sink,50,336.0,2519.5
+Mobile Sink,45,429.5,2519.0
+Mobile Sink,40,522.5,2518.5
+Mobile Sink,35,615.5,2519.0

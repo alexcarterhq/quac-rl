@@ -29,9 +29,14 @@ def run(directory, seed, variant, task="time", steps=3000, episodes=4000,
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     stem = f"{task}-{variant}-{seed}"
-    mode = variant if variant not in ("returns", "mid") else "quac"
-    kwargs = {"critic": "returns" if variant == "returns" else "action",
-              "ties": "mid" if variant == "mid" else "random"}
+    overrides = {
+        "returns": dict(critic="returns"), "mid": dict(ties="mid"),
+        "bins": dict(atoms=201), "drop": dict(unconditional=.3), "slow": dict(ema=.005),
+        "shared": dict(critic="shared"), "win": dict(critic="returns", ranking="win"),
+        "pit": dict(ranking="pit"), "optimistic": dict(critic="optimistic"),
+    }
+    mode = "quac" if variant in overrides else variant
+    kwargs = overrides.get(variant, {})
     data_seed, test_seed, noise_seed = seed + 10000, seed + 20000, seed + 30000
     def observations(x):
         if task != "noik":
@@ -58,7 +63,7 @@ def run(directory, seed, variant, task="time", steps=3000, episodes=4000,
     log = []
     model = train(data, c, seed=seed, steps=steps, batch=batch, callback=log.append)
     model.save(directory / (stem + ".pt"))
-    grid = (0.,) if variant == "bc" else ((0., 1.) if variant == "binary" else GRID)
+    grid = (0.,) if variant == "bc" else ((0., 1.) if variant in ("binary", "decile") else GRID)
     results, trajectories = {}, {}
     for q in grid:
         rng = torch.Generator().manual_seed(noise_seed)

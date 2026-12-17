@@ -1,0 +1,6 @@
+task,bc_per_hour,bc_n,rl_per_hour,rl_n,delta_per_hour,rl_over_bc,whiskers_overlap,post
+Shirt Folding,79.6,72,130.7,72,51.1,1.642,False,https://x.com/aditya_oberai/status/2133371729728974961
+Pack Controller,23.9,20,61.2,20,37.3,2.5607,False,https://x.com/aditya_oberai/status/2133371729728974961
+Office Drawer,34.0,15,39.4,15,5.4,1.1588,True,https://x.com/aditya_oberai/status/2133371729728974961
+Object Manip,33.8,124,41.8,124,8.0,1.2367,True,https://x.com/aditya_oberai/status/2133371729728974961
+Mobile Sink,43.4,20,48.6,20,5.2,1.1198,True,https://x.com/aditya_oberai/status/2133371729728974961

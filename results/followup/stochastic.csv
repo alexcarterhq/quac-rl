@@ -1,0 +1,4 @@
+rule,risky,safe
+action_mean_midrank,0.25,0.75
+return_midrank_of_mean,0.3,0.55
+probability_of_win,0.45000000000000007,0.55
