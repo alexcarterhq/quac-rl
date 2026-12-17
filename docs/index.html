@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A testable reconstruction of quantile advantage conditioning. Explore five training seeds, a robot arm replay, Pendulum-v1, controls, and the evidence from π1.">
+<title>QuAC · Quantile advantage conditioning</title>
+<link rel="icon" href="duck.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="study.js"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to experiment</a>
+<header><div class="shell mast">
+<a href="#main" class="word"><img width="34" height="34" src="duck.svg" alt="">QuAC</a>
+<nav aria-label="Sections"><a href="#results">Results</a><a href="#method">Method</a><a href="#evidence">Sources</a><a href="https://github.com/alexcarterhq/quac-rl">GitHub ↗</a></nav>
+</div></header>
+<main id="main" class="shell">
+<div class="intro">
+<div>
+<div class="kicker">Independent reproduction study</div>
+<h1>Quantile <br><em>advantage</em> <br>conditioning</h1>
+<p class="lead">Can a robot learn better actions from imperfect demonstrations? Train one policy offline, then turn up the requested action quality <i>q</i>.</p>
+<p>We reconstructed the method from Physical Intelligence’s <a href="https://www.pi.website/download/pi1.pdf#page=6">π1 paper</a> and its authors’ disclosures. The label sampler is our hypothesis. All simulations here use independently trained models.</p>
+<div class="links"><a class="button" href="#reproduce">Run the experiment ↓</a><a href="https://github.com/alexcarterhq/quac-rl/blob/main/METHODS.md">Read the math ↗</a></div>
+</div>
+<figure aria-labelledby="demo-title" class="demo">
+<div class="panel">
+<div class="demohead"><h2 id="demo-title">Reaching replay</h2><label>Trial <select id="trial"></select></label></div>
+<svg id="scene" viewBox="0 0 460 344" role="img" aria-labelledby="armname armdesc"><title id="armname">Two-link robot arm</title><desc id="armdesc">The solid arm is the selected policy. A dotted trail records the q equals zero reference on the same trial.</desc>
+<defs>
+<pattern id="grid" x="10" y="12" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#435572"/></pattern>
+<pattern id="targets" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0 V5" stroke="#fcd066" stroke-width="2"/></pattern>
+</defs>
+<rect width="460" height="344" fill="url(#grid)"/>
+<g id="motion"></g>
+</svg>
+<div class="legend"><span><i class="line"></i>Selected</span><span><i class="line dotted"></i>q = 0</span><span><i class="target"></i>Goal</span></div>
+<div class="control"><button type="button" id="play">Replay</button><input id="scrub" aria-label="Simulation time" type="range" min="0" max="24" value="24" step="1"><span id="clock">2.4 s</span></div>
+</div>
+<div class="conditions">
+<label for="setting">Requested quality <i>q</i></label><select id="setting"><option>0</option><option>0.3</option><option>0.6</option><option selected>0.9</option><option>0.99</option></select>
+<p id="outcome" role="status"></p>
+</div>
+<figcaption>Recorded joint angles from seed 0, first 12 trials in order. A hit places the tip within 5.5 cm of the gold target. Scrub through the 2.4-second time limit.</figcaption>
+</figure>
+</div>
+<noscript>Enable JavaScript to replay trajectories or <a href="https://github.com/alexcarterhq/quac-rl/tree/main/results">open the underlying results</a>.</noscript>
+<p id="loaderror" role="alert" hidden>Unable to load the study. Reload this page or <a href="https://github.com/alexcarterhq/quac-rl/tree/main/results">open the raw results</a>.</p>
+<section id="results">
+<div class="kicker">01 / Independent simulations</div>
+<h2>What changes with <i>q</i>?</h2>
+<p class="lead">Each row averages five training seeds. Compare requests to the same checkpoint, then check a separately trained behavior cloning (BC) policy and shuffled labels.</p>
+<p><strong>On the time-cost arm,</strong> moving from <i>q</i> = 0 to 0.9 raised throughput from 20.17 to 72.52 hits per simulated minute. Both 0.6 and 0.9 reached every target. The binary control was faster at 74.98 hits per minute. On Pendulum, the change from 0 to 0.9 increased mean return by 41.68.</p>
+<div class="controls"><label>Task<select id="task"><option value="time">Reach · time cost</option><option value="noik">Reach · no IK feature</option><option value="sparse">Reach · sparse reward</option><option value="pendulum">Pendulum-v1</option></select></label>
+<label>Measure<select id="metric"></select></label>
+<label>Training rule<select id="variant"></select></label></div>
+<div id="description"></div>
+<figure class="plot" aria-labelledby="plot-title">
+<div class="plothead"><h3 id="plot-title"></h3><span>Mean ± seed SD</span></div>
+<div id="bars"></div>
+<figcaption id="definition"></figcaption>
+</figure>
+<p id="contrast" role="status"></p>
+<details><summary>Inspect all five seeds</summary><div id="seeds"></div></details>
+<div class="split">
+<div><h3>What counts as a trial?</h3><p>The arm has two velocity-controlled joints, no inertia and no contact physics. Each policy gets the same goals and initial angles within a seed. The training mixture switches among a goal controller, its reverse, and random commands.</p></div>
+<div><h3>How strong is the comparison?</h3><p id="replicates"></p><p>The intervals use paired training seeds. Multiple conditions reuse each initial state. The arm task can saturate. Only 3.3% of held-out actions cleared 0.9 under the fitted rank estimator, versus 11.4% using sampled comparisons with the same critic. The requested <i>q</i> is not a calibrated percentile.</p></div>
+</div>
+</section>
+<section id="method">
+<div class="kicker">02 / The reconstruction</div>
+<h2>How the policy learns</h2>
+<div class="split">
+<div><h3>1. Score the logged action</h3><p>Train two categorical heads with the policy. Q predicts the value of a chunk. V models how the expected values of logged actions vary in that situation. The training target for reaching rewards earlier completion and penalizes timeouts.</p></div>
+<div><h3>2. Estimate its rank</h3><p>Compare the action’s expected Q with the V distribution. Ties receive a random fraction of their probability mass. A high rank means the chunk scored well relative to the reference behavior in that context.</p></div>
+<div><h3>3. Sample a request</h3><p>Keep a random quarter of samples unconditional. For an action ranked <i>r</i>, draw <i>q</i> uniformly from 0 to <i>r</i> and multiply the conditioned loss by 2<i>r</i>. This cancels the bias from sampling a shorter interval for a lower-ranked action.</p></div>
+<div><h3>4. Act without a critic</h3><p>At inference, generate actions with the chosen <i>q</i> using eight flow steps. The policy never queries the value heads during execution. Zero requests imitation. Larger values request more selective behavior.</p></div>
+</div>
+<aside><strong>Where the evidence stops</strong><p>PI discloses joint distributional TD learning, continuous conditioning and the intended endpoints. The CDF estimator, random ties, weights, reward scale, networks and optimizer here are independent choices. The small encoder reads state features. A separate <a href="https://github.com/alexcarterhq/quac-rl/blob/main/INTEGRATION.md">adapter</a> demonstrates how to attach a value expert to a multimodal prefix.</p></aside>
+</section>
+<section id="evidence">
+<div class="kicker">03 / Physical Intelligence’s results</div>
+<h2>What π1 reported</h2>
+<div class="split">
+<div><h3>Shirt folding</h3><p>Approximate successes per hour read from the authors’ chart. The reported improvement was about 2.2×.</p>
+<table><thead><tr><th scope="col">q</th><th scope="col">Folds per hour</th></tr></thead><tbody><tr><th scope="row">0</th><td>≈ 50</td></tr><tr><th scope="row">0.3</th><td>≈ 86</td></tr><tr><th scope="row">0.6</th><td>≈ 97</td></tr><tr><th scope="row">0.9</th><td>≈ 109</td></tr></tbody></table>
+<p><a href="https://x.com/aditya_oberai/status/2133371735357706497">Original chart ↗</a></p></div>
+<div><h3>Short-horizon evaluation</h3><p>PI reported 49.9 successes per hour with the full model and 44.8 with <i>q</i> set to zero at inference. Progress changed from 83.4% to 79.2%. This measures the effect of the request on a trained policy.</p><p>The shirt-folding and short-suite numbers come from different evaluations. Neither provides a numerical target for our simulated arm or Pendulum.</p>
+<p><a href="https://www.pi.website/download/pi1.pdf#page=18">Figure 17 and §5.5 ↗</a></p></div>
+</div>
+<p><a href="https://github.com/alexcarterhq/quac-rl/blob/main/SOURCES.md">Trace the author posts, papers and digitized points ↗</a></p>
+</section>
+<section id="reproduce">
+<div class="kicker">04 / Reproduction</div>
+<h2>Run the experiment</h2>
+<p>Start with one paired CPU run. Use the full suite to generate all controls and the data behind this page.</p>
+<pre><code>git clone https://github.com/alexcarterhq/quac-rl.git
+cd quac-rl
+python -m pip install -e '.[bench]'
+python -m unittest discover -s tests
+python -m quac.benchmark --directory demo</code></pre>
+<div class="links"><a href="https://github.com/alexcarterhq/quac-rl#reproduce-the-study">Full study instructions ↗</a><a href="https://github.com/alexcarterhq/quac-rl/tree/main/results">Download results ↗</a><a href="https://github.com/alexcarterhq/quac-rl/releases/tag/v0.1.0">Get checkpoints ↗</a></div>
+</section>
+</main>
+<footer class="shell">Independent research implementation · 17 December 2026 · <a href="https://github.com/alexcarterhq/quac-rl">Source code</a></footer>
+</body>
+</html>

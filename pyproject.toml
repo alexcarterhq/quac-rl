@@ -1,0 +1,17 @@
+[build-system]
+requires = ["flit_core>=3.11,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "quac-offline"
+version = "0.1.0"
+description = "An independent, testable reconstruction of quantile advantage conditioning for offline robot policies"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.2", "numpy>=1.26"]
+
+[project.optional-dependencies]
+bench = ["gymnasium>=1.1,<2"]
+
+[tool.flit.module]
+name = "quac"

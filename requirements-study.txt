@@ -1,0 +1,4 @@
+# Exact versions used in the published CPU study with CPython 3.13.5.
+numpy==2.4.4
+torch==2.11.0
+gymnasium==1.4.0
