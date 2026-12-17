@@ -60,7 +60,14 @@
       const box=document.createElement('div'), h=document.createElement('h3'), p=document.createElement('p');
       h.textContent=info[r.variant][0]; p.textContent=info[r.variant][1];
       box.append(h,p);
-      if(r.sampled_above90===0 && !['bc','binary','decile','power'].includes(r.variant)){
+      const run=window.SUPPORT?.[r.task+'_'+r.variant];
+      if(run){
+        const msg=document.createElement('p');
+        msg.textContent=run.requests===0
+          ? 'The highest training request was '+run.peak.toFixed(3)+'. The result at 0.9 relies on extrapolation.'
+          : 'Across five seeds, '+run.requests.toLocaleString('en-US')+' of 3.84 million training requests reached 0.9. They received '+(100*run.share).toFixed(3)+'% of the total policy weight.';
+        box.append(msg);
+      } else if(r.sampled_above90===0 && !['bc','binary','decile','power'].includes(r.variant)){
         const caution=document.createElement('p');
         caution.textContent='No scores reached 0.9 in '+r.sampled_scores.toLocaleString('en-US')+' logged examples on this task. High requests may extrapolate.';
         box.append(caution);

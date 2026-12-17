@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="alternatives.css">
 <script defer src="followup.js"></script>
+<script defer src="support.js"></script>
 <script defer src="alternatives.js"></script>
 </head>
 <body>
@@ -43,7 +44,8 @@
 <div class="split" id="notes"></div>
 <details><summary>View the numbers</summary><table><thead id="thead"></thead><tbody id="values"></tbody></table></details>
 <aside><strong>How we checked the rank</strong>
-<p>At each of 640 held-out arm states, the simulator tried the candidate and 64 alternatives. After the first chunk, the logged behavior policy took over for 64 simulated continuations per action. We ranked the mean returns, counting ties as half. The trained critic never graded the actions. The <a href="https://github.com/alexcarterhq/quac-rl/blob/main/results/followup/ranks.csv">seed records</a> include both tie bounds and the sensitivity to splitting those continuations in half.</p></aside>
+<p>At each of 640 held-out arm states, the simulator tried the candidate and 64 alternatives. After the first chunk, the logged behavior policy took over for 64 simulated continuations per action. We ranked the mean returns, counting ties as half. The trained critic never graded the actions. The <a href="https://github.com/alexcarterhq/quac-rl/blob/main/results/followup/ranks.csv">seed records</a> include both tie bounds and the sensitivity to splitting those continuations in half.</p>
+<p>For five rules we also <a href="https://github.com/alexcarterhq/quac-rl/blob/main/TRAINING_SUPPORT.md">replayed every training update</a>. The weight share shows how much of the total policy loss weight went to requests of 0.9 or higher. A high count can hide many examples with negligible weight.</p></aside>
 </section>
 <section id="evidence">
 <div class="kicker">02 / Reading the author plots</div>

@@ -10,7 +10,7 @@ This is an **independent PyTorch reconstruction** of the method [Kevin Black cal
 
 **The original policy’s arm throughput and independently measured action rank both fell between q = 0.6 and 0.9.** Four alternative formulations improved both measures at every step of the 0, 0.3, 0.6, 0.9 sweep on all five arm seeds. They give different answers about the underlying algorithm. The new study adds 140 checkpoints, simulated continuations, sampling controls and a separate analysis of the authors’ videos. The original results below remain reproducible.
 
-[Compare the learning rules](https://alexcarterhq.github.io/quac-rl/alternatives.html) · [Results and caveats](ALTERNATIVES.md) · [New evidence](FOLLOWUP_EVIDENCE.md) · [Follow-up artifacts](https://github.com/alexcarterhq/quac-rl/releases/tag/v0.2.0)
+[Compare the learning rules](https://alexcarterhq.github.io/quac-rl/alternatives.html) · [Results and caveats](ALTERNATIVES.md) · [Full training replay](TRAINING_SUPPORT.md) · [New evidence](FOLLOWUP_EVIDENCE.md) · [Follow-up artifacts](https://github.com/alexcarterhq/quac-rl/releases/tag/v0.2.0)
 
 ## The idea
 
